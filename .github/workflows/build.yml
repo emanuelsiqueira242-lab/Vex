@@ -14,6 +14,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: "Krypton 5.5 Deobfuscated"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,18 +28,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
       - name: Build Vex Client
-        run: gradle build --no-daemon
+        run: chmod +x gradlew && ./gradlew build --no-daemon
 
-      - name: Upload JAR
+      - name: Upload Vex Client JAR
         uses: actions/upload-artifact@v4
         with:
           name: Vex-Client-Cheat
-          path: |
-            **/build/libs/*.jar
-            !**/*-sources.jar
-            !**/*-javadoc.jar
+          path: "Krypton 5.5 Deobfuscated/build/libs/*.jar"
           if-no-files-found: error
