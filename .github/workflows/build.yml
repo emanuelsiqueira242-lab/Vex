@@ -4,7 +4,8 @@ name: Build Vex Client
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -14,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java 21
@@ -23,22 +24,31 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Locate Gradle project
-        id: locate
+      - name: Extract Vex Client
         run: |
-          FILE=$(find . -name gradlew -type f | head -n 1)
-          if [ -z "$FILE" ]; then
-            echo "ERRO: gradlew não encontrado!"
-            find . -maxdepth 4 -type f | head -100
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          mkdir -p source
+          unzip -q Vex-Client.zip -d source
+
+      - name: Find Gradle project
+        id: project
+        run: |
+          PROJECT=$(find source -type f -name settings.gradle -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "settings.gradle não encontrado!"
             exit 1
           fi
-          DIR=$(dirname "$FILE")
+          DIR=$(dirname "$PROJECT")
+          if [ ! -f "$DIR/gradlew" ]; then
+            echo "gradlew não encontrado em $DIR"
+            exit 1
+          fi
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Projeto encontrado em: $DIR"
 
       - name: Build Vex Client
-        working-directory: ${{ steps.locate.outputs.dir }}
         run: |
+          cd "${{ steps.project.outputs.dir }}"
           chmod +x gradlew
           ./gradlew build --no-daemon
 
@@ -46,5 +56,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Vex-Client-Cheat
-          path: "**/build/libs/*.jar"
+          path: source/**/build/libs/*.jar
           if-no-files-found: error
