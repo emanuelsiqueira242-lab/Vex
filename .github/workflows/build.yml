@@ -1,9 +1,11 @@
-name: Build
+
+name: Build Vex Client
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -11,37 +13,29 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: '9.2.0'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Localizar o projeto
-        run: |
-          if [ -z "$(find . -name settings.gradle)" ]; then
-            find . -name '*.zip' -exec unzip -oq {} -d extraido \;
-          fi
-          arquivo=$(find . -name settings.gradle | head -n 1)
-          if [ -z "$arquivo" ]; then
-            echo "settings.gradle não encontrado. Arquivos no repositório:"
-            find . -path ./.git -prune -o -type f -print
-            exit 1
-          fi
-          echo "PROJETO=$(dirname "$arquivo")" >> "$GITHUB_ENV"
-
-      - name: Compilar
-        working-directory: ${{ env.PROJETO }}
+      - name: Build Vex Client
         run: gradle build --no-daemon
 
-      - uses: actions/upload-artifact@v6
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
         with:
-          name: vex-client
-          path: ${{ env.PROJETO }}/build/libs/*.jar
+          name: Vex-Client-Cheat
+          path: |
+            **/build/libs/*.jar
+            !**/*-sources.jar
+            !**/*-javadoc.jar
           if-no-files-found: error
