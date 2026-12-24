@@ -4,8 +4,7 @@ name: Build Vex Client
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,40 +14,28 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract Vex Client
+      - name: Extract project
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
-          mkdir -p source
+          mkdir source
           unzip -q Vex-Client.zip -d source
 
-      - name: Find Gradle project
-        id: project
+      - name: Replace with corrected source
         run: |
-          PROJECT=$(find source -type f -name settings.gradle -print -quit)
-          if [ -z "$PROJECT" ]; then
-            echo "settings.gradle não encontrado!"
-            exit 1
-          fi
-          DIR=$(dirname "$PROJECT")
-          if [ ! -f "$DIR/gradlew" ]; then
-            echo "gradlew não encontrado em $DIR"
-            exit 1
-          fi
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          unzip -q -o Vex-Client-CORRIGIDO.zip -d corrected
+          cp -a corrected/. source/
 
-      - name: Build Vex Client
+      - name: Build
         run: |
-          cd "${{ steps.project.outputs.dir }}"
+          cd "source/Krypton 5.5 Deobfuscated"
           chmod +x gradlew
           ./gradlew build --no-daemon
 
