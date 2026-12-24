@@ -14,34 +14,42 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v5
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract project
+      - name: Extract Vex Client
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          mkdir source
-          unzip -q Vex-Client.zip -d source
+          unzip -q Vex-CLIENT-CORRIGIDO.zip -d source
 
-      - name: Replace with corrected source
+      - name: Locate Gradle
+        id: locate
         run: |
-          unzip -q -o Vex-Client-CORRIGIDO.zip -d corrected
-          cp -a corrected/. source/
+          GRADLE=$(find source -type f -name gradlew | head -n 1)
 
-      - name: Build
+          if [ -z "$GRADLE" ]; then
+            echo "ERRO: gradlew não encontrado!"
+            find source -maxdepth 5 -type f
+            exit 1
+          fi
+
+          DIR=$(dirname "$GRADLE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Build Vex Client
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: |
-          cd "source/Krypton 5.5 Deobfuscated"
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew clean build --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: Vex-Client-Cheat
-          path: source/**/build/libs/*.jar
+          path: "**/build/libs/*.jar"
           if-no-files-found: error
