@@ -23,11 +23,25 @@ jobs:
         with:
           gradle-version: '9.2.0'
 
+      - name: Localizar o projeto
+        run: |
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            for z in $(find . -name '*.zip'); do unzip -oq "$z" -d extraido; done
+          fi
+          arquivo=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$arquivo" ]; then
+            echo "settings.gradle não encontrado. Arquivos no repositório:"
+            find . -path ./.git -prune -o -type f -print
+            exit 1
+          fi
+          echo "PROJETO=$(dirname "$arquivo")" >> "$GITHUB_ENV"
+
       - name: Compilar
+        working-directory: ${{ env.PROJETO }}
         run: gradle build --no-daemon
 
       - uses: actions/upload-artifact@v6
         with:
           name: vex-client
-          path: build/libs/*.jar
+          path: ${{ env.PROJETO }}/build/libs/*.jar
           if-no-files-found: error
