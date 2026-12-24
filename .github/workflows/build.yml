@@ -26,7 +26,7 @@ jobs:
       - name: Localizar o projeto
         run: |
           if [ -z "$(find . -name settings.gradle)" ]; then
-            for z in $(find . -name '*.zip'); do unzip -oq "$z" -d extraido; done
+            find . -name '*.zip' -exec unzip -oq {} -d extraido \;
           fi
           arquivo=$(find . -name settings.gradle | head -n 1)
           if [ -z "$arquivo" ]; then
