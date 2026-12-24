@@ -4,8 +4,7 @@ name: Build Vex Client
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
@@ -13,10 +12,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: "Krypton 5.5 Deobfuscated"
 
     steps:
       - name: Checkout
@@ -28,12 +23,28 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Build Vex Client
-        run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Locate Gradle project
+        id: locate
+        run: |
+          FILE=$(find . -name gradlew -type f | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "ERRO: gradlew não encontrado!"
+            find . -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Projeto encontrado em: $DIR"
 
-      - name: Upload Vex Client JAR
+      - name: Build Vex Client
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: Vex-Client-Cheat
-          path: "Krypton 5.5 Deobfuscated/build/libs/*.jar"
+          path: "**/build/libs/*.jar"
           if-no-files-found: error
