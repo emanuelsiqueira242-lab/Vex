@@ -17,33 +17,41 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract Vex Client
+      - name: Extract project
         run: |
-          unzip -q Vex-CLIENT-CORRIGIDO.zip -d source
+          mkdir -p source
+          unzip -q Vex-Client.zip -d source
 
-      - name: Locate Gradle
-        id: locate
+      - name: Fix Goon.java
         run: |
-          GRADLE=$(find source -type f -name gradlew | head -n 1)
+          FILE=$(find source -name Goon.java -type f | head -n 1)
 
-          if [ -z "$GRADLE" ]; then
-            echo "ERRO: gradlew não encontrado!"
-            find source -maxdepth 5 -type f
+          if [ -z "$FILE" ]; then
+            echo "Goon.java não encontrado"
             exit 1
           fi
 
-          DIR=$(dirname "$GRADLE")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          sed -i 's/hauntBeingATard\.getValue()/hauntBeingATard.isValue()/g' "$FILE"
 
-      - name: Build Vex Client
-        working-directory: ${{ steps.locate.outputs.dir }}
+          echo "Correção aplicada:"
+          grep -n "hauntBeingATard" "$FILE"
+
+      - name: Compile Vex Client
         run: |
+          GRADLE=$(find source -name gradlew -type f | head -n 1)
+
+          if [ -z "$GRADLE" ]; then
+            echo "Gradle Wrapper não encontrado"
+            exit 1
+          fi
+
+          cd "$(dirname "$GRADLE")"
           chmod +x gradlew
           ./gradlew clean build --no-daemon
 
@@ -51,5 +59,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Vex-Client-Cheat
-          path: "**/build/libs/*.jar"
+          path: source/**/build/libs/*.jar
           if-no-files-found: error
