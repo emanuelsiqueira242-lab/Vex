@@ -17,41 +17,61 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract Vex Client
+      - name: Extract project
         run: |
-          ls -la
-          test -f "Vex-CLIENT-F8-CORRIGIDO.zip"
+          ZIP=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Nenhum ZIP encontrado!"
+            exit 1
+          fi
+          echo "Extraindo: $ZIP"
           mkdir -p source
-          unzip -q "Vex-CLIENT-F8-CORRIGIDO.zip" -d source
+          unzip -q "$ZIP" -d source
 
-      - name: Find Gradle
+      - name: Configure Maven mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          mirror = "maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2') }"
+
+          for name in ['settings.gradle', 'build.gradle']:
+              files = list(Path('source').rglob(name))
+              for file in files:
+                  content = file.read_text()
+                  content = content.replace(
+                      'mavenCentral()',
+                      mirror + '\n        mavenCentral()'
+                  )
+                  file.write_text(content)
+                  print("Mirror configurado:", file)
+          PY
+
+      - name: Locate Gradle
         id: locate
         run: |
           FILE=$(find source -type f -name gradlew | head -n 1)
-
           if [ -z "$FILE" ]; then
-            echo "ERRO: gradlew não encontrado!"
-            find source -maxdepth 5 -type f
+            echo "gradlew não encontrado!"
             exit 1
           fi
-
           echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
 
-      - name: Compile Vex Client
+      - name: Build Vex Client
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: |
-          cd "${{ steps.locate.outputs.dir }}"
           chmod +x gradlew
-          ./gradlew clean build --no-daemon
+          ./gradlew clean build --no-daemon --refresh-dependencies
 
-      - name: Upload JAR
+      - name: Upload Vex Client
         uses: actions/upload-artifact@v4
         with:
-          name: Vex-Client-F8
-          path: source/**/build/libs/*.jar
+          name: Vex-Client-Cheat
+          path: "**/build/libs/*.jar"
           if-no-files-found: error
