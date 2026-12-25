@@ -17,35 +17,41 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Java 21
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract corrected project
+      - name: Extract Vex Client
         run: |
           ls -la
-          test -f "Vex-Client-CORRIGIDO.zip"
-          mkdir source
-          unzip -q "Vex-Client-CORRIGIDO.zip" -d source
+          test -f "Vex-CLIENT-F8-CORRIGIDO.zip"
+          mkdir -p source
+          unzip -q "Vex-CLIENT-F8-CORRIGIDO.zip" -d source
 
-      - name: Locate project
+      - name: Find Gradle
         id: locate
         run: |
           FILE=$(find source -type f -name gradlew | head -n 1)
-          test -n "$FILE"
+
+          if [ -z "$FILE" ]; then
+            echo "ERRO: gradlew não encontrado!"
+            find source -maxdepth 5 -type f
+            exit 1
+          fi
+
           echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
 
-      - name: Compile
-        working-directory: ${{ steps.locate.outputs.dir }}
+      - name: Compile Vex Client
         run: |
+          cd "${{ steps.locate.outputs.dir }}"
           chmod +x gradlew
           ./gradlew clean build --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Vex-Client-Cheat
+          name: Vex-Client-F8
           path: source/**/build/libs/*.jar
           if-no-files-found: error
