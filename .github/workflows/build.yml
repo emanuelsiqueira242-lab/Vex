@@ -21,7 +21,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: '9.2.0'
+          gradle-version: '8.12.1'
 
       - name: Localizar o projeto
         run: |
@@ -35,6 +35,10 @@ jobs:
             exit 1
           fi
           echo "PROJETO=$(dirname "$arquivo")" >> "$GITHUB_ENV"
+
+      - name: Corrigir plugin do Loom
+        working-directory: ${{ env.PROJETO }}
+        run: sed -i 's/net\.fabricmc\.fabric-loom-remap/fabric-loom/' build.gradle
 
       - name: Compilar
         working-directory: ${{ env.PROJETO }}
