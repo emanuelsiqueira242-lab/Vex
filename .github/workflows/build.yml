@@ -21,7 +21,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: '8.12.1'
+          gradle-version: '9.2.1'
 
       - name: Localizar o projeto
         run: |
@@ -36,9 +36,14 @@ jobs:
           fi
           echo "PROJETO=$(dirname "$arquivo")" >> "$GITHUB_ENV"
 
-      - name: Corrigir plugin do Loom
+      - name: Ajustar para Minecraft 1.21.11
         working-directory: ${{ env.PROJETO }}
-        run: sed -i 's/net\.fabricmc\.fabric-loom-remap/fabric-loom/' build.gradle
+        run: |
+          sed -i 's/^minecraft_version=.*/minecraft_version=1.21.11/' gradle.properties
+          sed -i 's/^loader_version=.*/loader_version=0.18.2/' gradle.properties
+          sed -i 's/^loom_version=.*/loom_version=1.14-SNAPSHOT/' gradle.properties
+          sed -i 's/^fabric_api_version=.*/fabric_api_version=0.139.4+1.21.11/' gradle.properties
+          sed -i 's/"minecraft": "1\.21\.4"/"minecraft": "1.21.11"/' src/main/resources/fabric.mod.json
 
       - name: Compilar
         working-directory: ${{ env.PROJETO }}
