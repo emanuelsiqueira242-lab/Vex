@@ -26,7 +26,7 @@ jobs:
       - name: Localizar o projeto
         run: |
           if [ -z "$(find . -name settings.gradle)" ]; then
-            find . -name '*.zip' -exec unzip -oq {} -d extraido \;
+            find . -name '*.zip' -print0 | while IFS= read -r -d '' z; do unzip -oq "$z" -d extraido; done
           fi
           arquivo=$(find . -name settings.gradle | head -n 1)
           if [ -z "$arquivo" ]; then
@@ -35,6 +35,10 @@ jobs:
             exit 1
           fi
           echo "PROJETO=$(dirname "$arquivo")" >> "$GITHUB_ENV"
+
+      - name: Testes
+        working-directory: ${{ env.PROJETO }}
+        run: sh tests/run.sh
 
       - name: Compilar
         working-directory: ${{ env.PROJETO }}
