@@ -1,34 +1,47 @@
-name: Build Vex Client
+name: Build
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
-      - name: Baixar repositorio
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-      - name: Instalar Java 25
-        uses: actions/setup-java@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
 
-      - name: Extrair o Vex
-        run: unzip -o vex-1214.zip
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.2.0'
+
+      - name: Localizar o projeto
+        run: |
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            find . -name '*.zip' -exec unzip -oq {} -d extraido \;
+          fi
+          arquivo=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$arquivo" ]; then
+            echo "settings.gradle não encontrado. Arquivos no repositório:"
+            find . -path ./.git -prune -o -type f -print
+            exit 1
+          fi
+          echo "PROJETO=$(dirname "$arquivo")" >> "$GITHUB_ENV"
 
       - name: Compilar
-        working-directory: vex
-        run: |
-          chmod +x gradlew
-          ./gradlew build --stacktrace
+        working-directory: ${{ env.PROJETO }}
+        run: gradle build --no-daemon
 
-      - name: Salvar o jar
-        uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v6
         with:
-          name: vex
-          path: vex/build/libs/*.jar
+          name: vex-client
+          path: ${{ env.PROJETO }}/build/libs/*.jar
           if-no-files-found: error
